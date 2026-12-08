@@ -41,6 +41,7 @@ type ServerAddr struct {
 type DatabaseInfo struct {
 	UserID          string
 	Password        string
+	NewPassword     string
 	Servers         []ServerAddr
 	serverIndex     int
 	SID             string

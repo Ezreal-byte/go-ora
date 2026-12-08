@@ -35,6 +35,7 @@ type LogonMode int
 
 const (
 	NoNewPass   LogonMode = 0x1
+	WithNewPass LogonMode = 0x2
 	SysDba      LogonMode = 0x20
 	SysOper     LogonMode = 0x40
 	SysAsm      LogonMode = 0x00400000
@@ -43,7 +44,6 @@ const (
 	SysKm       LogonMode = 0x04000000
 	SysRac      LogonMode = 0x08000000
 	UserAndPass LogonMode = 0x100
-	// WithNewPass LogonMode = 0x2
 	// PROXY       LogonMode = 0x400
 )
 
@@ -657,7 +657,9 @@ func (conn *Connection) doAuth() error {
 		conn.session.ResetBuffer()
 		conn.session.PutBytes(3, 0x76, 0, 1)
 		conn.session.PutUint(len(conn.connOption.UserID), 4, true, true)
-		conn.LogonMode = conn.LogonMode | NoNewPass
+		if len(conn.connOption.NewPassword) == 0 {
+			conn.LogonMode = conn.LogonMode | NoNewPass
+		}
 		conn.session.PutUint(int(conn.LogonMode), 4, true, true)
 		conn.session.PutBytes(1, 1, 5, 1, 1)
 		if len(conn.connOption.UserID) > 0 {
@@ -673,7 +675,7 @@ func (conn *Connection) doAuth() error {
 			return err
 		}
 
-		conn.authObject, err = newAuthObject(conn.connOption.UserID, conn.connOption.Password, conn.tcpNego, conn)
+		conn.authObject, err = newAuthObject(conn.connOption.UserID, conn.connOption.Password, conn.connOption.NewPassword, conn.tcpNego, conn)
 		if err != nil {
 			return err
 		}

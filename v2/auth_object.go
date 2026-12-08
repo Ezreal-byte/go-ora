@@ -27,6 +27,7 @@ type AuthObject struct {
 	EServerSessKey   string
 	EClientSessKey   string
 	EPassword        string
+	ENewPassword     string
 	ESpeedyKey       string
 	ServerSessKey    []byte
 	ClientSessKey    []byte
@@ -43,7 +44,7 @@ type AuthObject struct {
 }
 
 // create authentication object through reading data from network
-func newAuthObject(username string, password string, tcpNego *TCPNego, conn *Connection) (*AuthObject, error) {
+func newAuthObject(username string, password string, newPassword string, tcpNego *TCPNego, conn *Connection) (*AuthObject, error) {
 	session := conn.session
 	ret := new(AuthObject)
 	ret.tcpNego = tcpNego
@@ -220,6 +221,12 @@ func newAuthObject(username string, password string, tcpNego *TCPNego, conn *Con
 	if err != nil {
 		return nil, err
 	}
+	if len(newPassword) > 0 {
+		ret.ENewPassword, err = encryptPassword([]byte(newPassword), newKey, true)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if ret.VerifierType == 18453 {
 		ret.ESpeedyKey, err = encryptPassword(speedyKey, newKey, padding)
 		if err != nil {
@@ -246,6 +253,10 @@ func (obj *AuthObject) Write(connOption *configurations.ConnectionConfig, mode L
 	}
 	if len(obj.EPassword) > 0 {
 		appendKeyVal("AUTH_PASSWORD", obj.EPassword, 0)
+		index++
+	}
+	if len(obj.ENewPassword) > 0 {
+		appendKeyVal("AUTH_NEWPASSWORD", obj.ENewPassword, 0)
 		index++
 	}
 	if len(obj.ESpeedyKey) > 0 {
@@ -307,7 +318,12 @@ func (obj *AuthObject) Write(connOption *configurations.ConnectionConfig, mode L
 	if len(connOption.UserID) > 0 && len(obj.EPassword) > 0 {
 		mode |= UserAndPass
 	}
-	session.PutUint(int(mode|NoNewPass), 4, true, true)
+	if len(obj.ENewPassword) > 0 {
+		mode |= WithNewPass
+	} else {
+		mode |= NoNewPass
+	}
+	session.PutUint(int(mode), 4, true, true)
 	session.PutBytes(1)
 	session.PutUint(index, 4, true, true)
 	session.PutBytes(1, 1)

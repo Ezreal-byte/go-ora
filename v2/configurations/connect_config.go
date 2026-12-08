@@ -167,6 +167,8 @@ func ParseConfig(dsn string) (*ConnectionConfig, error) {
 			config.ServiceName = val[0]
 		case "SID":
 			config.SID = val[0]
+		case "NEW PASSWORD", "NEW_PASSWORD", "NEWPASSWORD":
+			config.DatabaseInfo.NewPassword = val[0]
 		case "INSTANCE NAME":
 			config.InstanceName = val[0]
 		case "WALLET":
